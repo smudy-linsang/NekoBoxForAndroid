@@ -9,6 +9,7 @@ import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.TunImplementation
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.VpnService
+import java.util.UUID
 import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeListener
 import io.nekohasekai.sagernet.database.preference.PublicDatabase
 import io.nekohasekai.sagernet.database.preference.RoomPreferenceDataStore
@@ -107,7 +108,11 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var bypassLan by configurationStore.boolean(Key.BYPASS_LAN)
     var bypassLanInCore by configurationStore.boolean(Key.BYPASS_LAN_IN_CORE)
 
+    const val LOCAL_PROXY_AUTH_USERNAME = "nekoproxy"
+
     var allowAccess by configurationStore.boolean(Key.ALLOW_ACCESS)
+    var localProxyAuthEnabled by configurationStore.boolean(Key.LOCAL_PROXY_AUTH_ENABLED) { true }
+    var localProxyAuthToken by configurationStore.string(Key.LOCAL_PROXY_AUTH_TOKEN) { "" }
     var speedInterval by configurationStore.stringToInt(Key.SPEED_INTERVAL)
     var showGroupInNotification by configurationStore.boolean("showGroupInNotification")
 
@@ -132,6 +137,10 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     fun initGlobal() {
         if (configurationStore.getString(Key.MIXED_PORT) == null) {
             mixedPort = mixedPort
+        }
+        // Ensure a token exists; generate one on first run or if missing.
+        if (localProxyAuthToken.isNullOrBlank()) {
+            localProxyAuthToken = UUID.randomUUID().toString().replace("-", "")
         }
     }
 

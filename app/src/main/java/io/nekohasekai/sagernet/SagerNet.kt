@@ -69,6 +69,11 @@ class SagerNet : Application(),
                 nativeInterface, nativeInterface, LocalResolverImpl
             )
 
+            // NKB-02: ensure the local proxy auth token is generated before any
+            // service starts (initGlobal is also called from SettingsPreferenceFragment,
+            // but we need it in the bg process too).
+            DataStore.initGlobal()
+
             // fix multi process issue in Android 9+
             JavaUtil.handleWebviewDir(this)
 

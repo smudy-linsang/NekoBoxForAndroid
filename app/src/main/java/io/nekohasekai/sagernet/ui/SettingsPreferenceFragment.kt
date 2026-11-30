@@ -64,6 +64,8 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         val mixedPort = findPreference<EditTextPreference>(Key.MIXED_PORT)!!
         val serviceMode = findPreference<Preference>(Key.SERVICE_MODE)!!
         val allowAccess = findPreference<Preference>(Key.ALLOW_ACCESS)!!
+        val localProxyAuthEnabled = findPreference<SwitchPreference>(Key.LOCAL_PROXY_AUTH_ENABLED)!!
+        val localProxyAuthToken = findPreference<EditTextPreference>(Key.LOCAL_PROXY_AUTH_TOKEN)!!
         val appendHttpProxy = findPreference<SwitchPreference>(Key.APPEND_HTTP_PROXY)!!
 
         val showDirectSpeed = findPreference<SwitchPreference>(Key.SHOW_DIRECT_SPEED)!!
@@ -163,6 +165,9 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
 
         ipv6Mode.onPreferenceChangeListener = reloadListener
         allowAccess.onPreferenceChangeListener = reloadListener
+
+        localProxyAuthEnabled.onPreferenceChangeListener = reloadListener
+        localProxyAuthToken.onPreferenceChangeListener = reloadListener
 
         resolveDestination.onPreferenceChangeListener = reloadListener
         tunImplementation.onPreferenceChangeListener = reloadListener

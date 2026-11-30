@@ -281,7 +281,11 @@ class AssetsActivity : ThemedActivity() {
         val client = Libcore.newHttpClient().apply {
             modernTLS()
             keepAlive()
-            trySocks5(DataStore.mixedPort)
+            if (DataStore.localProxyAuthEnabled && !DataStore.localProxyAuthToken.isNullOrBlank()) {
+                trySocks5Auth(DataStore.mixedPort, DataStore.LOCAL_PROXY_AUTH_USERNAME, DataStore.localProxyAuthToken)
+            } else {
+                trySocks5(DataStore.mixedPort)
+            }
         }
 
         try {
