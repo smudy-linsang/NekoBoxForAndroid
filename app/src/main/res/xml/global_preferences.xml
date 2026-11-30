@@ -204,6 +204,20 @@
             app:key="allowAccess"
             app:summary="@string/allow_access_sum"
             app:title="@string/allow_access" />
+        <!-- NKB-02: local proxy authentication (default: enabled). When enabled, the
+             mixed inbound at 127.0.0.1:2080 requires a username + token so that
+             other apps on the device cannot borrow the tunnel. -->
+        <SwitchPreference
+            app:defaultValue="true"
+            app:icon="@drawable/ic_action_lock"
+            app:key="localProxyAuthEnabled"
+            app:summary="@string/local_proxy_auth_enabled_sum"
+            app:title="@string/local_proxy_auth_enabled" />
+        <EditTextPreference
+            app:icon="@drawable/ic_action_lock"
+            app:key="localProxyAuthToken"
+            app:title="@string/local_proxy_auth_token"
+            app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_misc">

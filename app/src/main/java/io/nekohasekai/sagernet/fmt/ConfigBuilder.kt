@@ -232,6 +232,17 @@ fun buildConfig(
                 domain_strategy = genDomainStrategy(DataStore.resolveDestination)
                 sniff = needSniff
                 sniff_override_destination = needSniffOverride
+                // NKB-02: enforce auth on the local inbound proxy.
+                // When auth is enabled (default), set a username/password so that
+                // only callers that know the token can use this inbound.  Any other
+                // app on the device that blindly connects to 127.0.0.1:2080 will
+                // receive a SOCKS5/HTTP 407 and cannot borrow the tunnel.
+                if (DataStore.localProxyAuthEnabled && !DataStore.localProxyAuthToken.isNullOrBlank()) {
+                    users = listOf(User().apply {
+                        username = "nekoproxy"
+                        password = DataStore.localProxyAuthToken
+                    })
+                }
             })
         }
 
