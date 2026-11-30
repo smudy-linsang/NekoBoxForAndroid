@@ -239,7 +239,7 @@ fun buildConfig(
                 // receive a SOCKS5/HTTP 407 and cannot borrow the tunnel.
                 if (DataStore.localProxyAuthEnabled && !DataStore.localProxyAuthToken.isNullOrBlank()) {
                     users = listOf(User().apply {
-                        username = "nekoproxy"
+                        username = DataStore.LOCAL_PROXY_AUTH_USERNAME
                         password = DataStore.localProxyAuthToken
                     })
                 }

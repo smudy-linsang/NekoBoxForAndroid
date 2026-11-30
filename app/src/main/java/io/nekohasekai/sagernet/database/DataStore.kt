@@ -108,6 +108,8 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var bypassLan by configurationStore.boolean(Key.BYPASS_LAN)
     var bypassLanInCore by configurationStore.boolean(Key.BYPASS_LAN_IN_CORE)
 
+    const val LOCAL_PROXY_AUTH_USERNAME = "nekoproxy"
+
     var allowAccess by configurationStore.boolean(Key.ALLOW_ACCESS)
     var localProxyAuthEnabled by configurationStore.boolean(Key.LOCAL_PROXY_AUTH_ENABLED) { true }
     var localProxyAuthToken by configurationStore.string(Key.LOCAL_PROXY_AUTH_TOKEN) { "" }

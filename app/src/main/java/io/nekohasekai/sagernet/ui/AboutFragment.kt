@@ -216,7 +216,11 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                 try {
                     val client = Libcore.newHttpClient().apply {
                         modernTLS()
-                        trySocks5(DataStore.mixedPort)
+                        if (DataStore.localProxyAuthEnabled && !DataStore.localProxyAuthToken.isNullOrBlank()) {
+                            trySocks5Auth(DataStore.mixedPort, DataStore.LOCAL_PROXY_AUTH_USERNAME, DataStore.localProxyAuthToken)
+                        } else {
+                            trySocks5(DataStore.mixedPort)
+                        }
                     }
                     val response = client.newRequest().apply {
                         if (checkPreview) {

@@ -57,7 +57,11 @@ object RawUpdater : GroupUpdater() {
         } else {
 
             val response = Libcore.newHttpClient().apply {
-                trySocks5(DataStore.mixedPort)
+                if (DataStore.localProxyAuthEnabled && !DataStore.localProxyAuthToken.isNullOrBlank()) {
+                    trySocks5Auth(DataStore.mixedPort, DataStore.LOCAL_PROXY_AUTH_USERNAME, DataStore.localProxyAuthToken)
+                } else {
+                    trySocks5(DataStore.mixedPort)
+                }
                 tryH3Direct()
                 when (DataStore.appTLSVersion) {
                     "1.3" -> restrictedTLS()
