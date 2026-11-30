@@ -20,6 +20,7 @@ if [ ! -f "$GOPATH/bin/gomobile-matsuri" ]; then
     go install -v
     popd
     popd
+    popd
     rm -rf gomobile
     mv "$GOPATH/bin/gomobile" "$GOPATH/bin/gomobile-matsuri"
     mv "$GOPATH/bin/gobind" "$GOPATH/bin/gobind-matsuri"
