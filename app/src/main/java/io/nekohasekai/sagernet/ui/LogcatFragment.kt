@@ -10,10 +10,12 @@ import android.text.style.ForegroundColorSpan
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.ViewCompat
 import androidx.core.view.doOnLayout
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.databinding.LayoutLogcatBinding
 import io.nekohasekai.sagernet.ktx.*
 import io.nekohasekai.sagernet.widget.ListListener
@@ -24,6 +26,8 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
     Toolbar.OnMenuItemClickListener {
 
     lateinit var binding: LayoutLogcatBinding
+    private var fullLogText: String = ""
+    private var searchQuery: String = ""
 
     @SuppressLint("RestrictedApi", "WrongConstant")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -32,6 +36,22 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
 
         toolbar.inflateMenu(R.menu.logcat_menu)
         toolbar.setOnMenuItemClickListener(this)
+
+        // Review 3.8: interactive search/filter over loaded log lines
+        val searchView = toolbar.menu.findItem(R.id.action_search)?.actionView as? SearchView
+        searchView?.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(query: String?): Boolean {
+                searchQuery = query.orEmpty()
+                renderFilteredLogs()
+                return true
+            }
+
+            override fun onQueryTextChange(newText: String?): Boolean {
+                searchQuery = newText.orEmpty()
+                renderFilteredLogs()
+                return true
+            }
+        })
 
         binding = LayoutLogcatBinding.bind(view)
 
@@ -63,9 +83,21 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
     }
 
     private fun reloadSession() {
-        val span = SpannableString(
-            String(SendLog.getNekoLog(50 * 1024))
-        )
+        // Review 3.8: respect configured logBufSize (default >= 200 KB) instead of hardcoded 50 KB
+        val maxBytes = DataStore.logBufSize.coerceAtLeast(200).toLong() * 1024L
+        fullLogText = String(SendLog.getNekoLog(maxBytes))
+        renderFilteredLogs()
+    }
+
+    private fun renderFilteredLogs() {
+        val displayed = if (searchQuery.isBlank()) {
+            fullLogText
+        } else {
+            fullLogText.lineSequence()
+                .filter { it.contains(searchQuery, ignoreCase = true) }
+                .joinToString("\n")
+        }
+        val span = SpannableString(displayed)
         var offset = 0
         for (line in span.lines()) {
             val color = getColorForLine(line)

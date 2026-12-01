@@ -59,6 +59,11 @@ class SagerNet : Application(),
         if (isMainProcess || isBgProcess) {
             externalAssets.mkdirs()
             Seq.setContext(this)
+
+            // NKB-02 & Review 3.5: initialize DataStore & auth tokens before core init
+            // (application is already bound in attachBaseContext)
+            DataStore.initGlobal()
+
             Libcore.initCore(
                 process,
                 cacheDir.absolutePath + "/",
@@ -68,11 +73,6 @@ class SagerNet : Application(),
                 DataStore.logLevel > 0,
                 nativeInterface, nativeInterface, LocalResolverImpl
             )
-
-            // NKB-02: ensure the local proxy auth token is generated before any
-            // service starts (initGlobal is also called from SettingsPreferenceFragment,
-            // but we need it in the bg process too).
-            DataStore.initGlobal()
 
             // fix multi process issue in Android 9+
             JavaUtil.handleWebviewDir(this)

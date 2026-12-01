@@ -67,12 +67,22 @@ class NativeInterface : BoxPlatformInterface, NB4AInterface {
         return PackageCache[packageName] ?: 0
     }
 
-    // TODO: 'getter for connectionInfo: WifiInfo!' is deprecated
+    // Review 2.4: use ConnectivityManager NetworkCapabilities.transportInfo on API 31+
+    // instead of deprecated WifiManager.connectionInfo
     override fun wifiState(): String {
-        val wifiManager =
-            app.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-        val connectionInfo = wifiManager.connectionInfo
-        return "${connectionInfo.ssid},${connectionInfo.bssid}"
+        val wifiInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val cm = app.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+            caps?.transportInfo as? android.net.wifi.WifiInfo
+        } else {
+            @Suppress("DEPRECATION")
+            val wifiManager = app.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            @Suppress("DEPRECATION")
+            wifiManager?.connectionInfo
+        }
+        val ssid = wifiInfo?.ssid ?: ""
+        val bssid = wifiInfo?.bssid ?: ""
+        return "$ssid,$bssid"
     }
 
     // nb4a interface

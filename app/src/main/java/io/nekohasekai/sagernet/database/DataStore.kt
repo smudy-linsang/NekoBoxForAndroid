@@ -87,6 +87,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
 
     var appTLSVersion by configurationStore.string(Key.APP_TLS_VERSION)
     var enableClashAPI by configurationStore.boolean(Key.ENABLE_CLASH_API)
+    var clashApiSecret by configurationStore.string(Key.CLASH_API_SECRET) { "" }
     var showBottomBar by configurationStore.boolean(Key.SHOW_BOTTOM_BAR)
 
     var allowInsecureOnRequest by configurationStore.boolean(Key.ALLOW_INSECURE_ON_REQUEST)
@@ -124,8 +125,9 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var enableFakeDns by configurationStore.boolean(Key.ENABLE_FAKEDNS) { true }
 
     var rulesProvider by configurationStore.stringToInt(Key.RULES_PROVIDER)
-    var logLevel by configurationStore.stringToInt(Key.LOG_LEVEL)
-    var logBufSize by configurationStore.int(Key.LOG_BUF_SIZE) { 0 }
+    // Review 3.8: default log level to warn (1) instead of panic (0), and buffer to 200KB instead of 50KB
+    var logLevel by configurationStore.stringToInt(Key.LOG_LEVEL) { 1 }
+    var logBufSize by configurationStore.int(Key.LOG_BUF_SIZE) { 200 }
     var acquireWakeLock by configurationStore.boolean(Key.ACQUIRE_WAKE_LOCK)
 
     // hopefully hashCode = mHandle doesn't change, currently this is true from KitKat to Nougat
@@ -134,13 +136,37 @@ object DataStore : OnPreferenceDataStoreChangeListener {
         get() = getLocalPort(Key.MIXED_PORT, 2080)
         set(value) = saveLocalPort(Key.MIXED_PORT, value)
 
+    // Review 3.5: lazy-safe token/secret accessors that also work if invoked before initGlobal()
+    fun ensureLocalProxyAuthToken(): String {
+        val current = localProxyAuthToken
+        if (!current.isNullOrBlank()) return current
+        val generated = UUID.randomUUID().toString().replace("-", "")
+        localProxyAuthToken = generated
+        return generated
+    }
+
+    fun ensureClashApiSecret(): String {
+        val current = clashApiSecret
+        if (!current.isNullOrBlank()) return current
+        val generated = UUID.randomUUID().toString().replace("-", "")
+        clashApiSecret = generated
+        return generated
+    }
+
     fun initGlobal() {
         if (configurationStore.getString(Key.MIXED_PORT) == null) {
             mixedPort = mixedPort
         }
-        // Ensure a token exists; generate one on first run or if missing.
-        if (localProxyAuthToken.isNullOrBlank()) {
-            localProxyAuthToken = UUID.randomUUID().toString().replace("-", "")
+        // Ensure tokens exist and migrate any legacy plaintext values to encrypted storage.
+        val proxyToken = ensureLocalProxyAuthToken()
+        val rawProxy = PublicDatabase.kvPairDao[Key.LOCAL_PROXY_AUTH_TOKEN]?.string
+        if (rawProxy != null && !moe.matsuri.nb4a.utils.SecretCrypto.isEncrypted(rawProxy)) {
+            localProxyAuthToken = proxyToken
+        }
+        val apiSecret = ensureClashApiSecret()
+        val rawApi = PublicDatabase.kvPairDao[Key.CLASH_API_SECRET]?.string
+        if (rawApi != null && !moe.matsuri.nb4a.utils.SecretCrypto.isEncrypted(rawApi)) {
+            clashApiSecret = apiSecret
         }
     }
 

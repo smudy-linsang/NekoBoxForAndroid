@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Review 1.6: Cleartext HTTP traffic is permitted at the application level because:
+  1. Users may configure HTTP subscription URLs and HTTP connectivity test URLs
+     (default: http://cp.cloudflare.com/).
+  2. Local inbound HTTP proxy and Clash API/YACD dashboard operate on 127.0.0.1.
+  All proxied tunnel traffic is encrypted by the configured outbound protocol.
+-->
 <network-security-config>
     <base-config cleartextTrafficPermitted="true"/>
 </network-security-config>

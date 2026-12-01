@@ -27,14 +27,16 @@ object SubscriptionUpdater {
             .filter { it.subscription!!.autoUpdate }
         if (subscriptions.isEmpty()) return
 
-        // PeriodicWorkRequest.MIN_PERIODIC_INTERVAL_MILLIS
+        // Review 3.4: compute per-subscription next-due delay and clamp to [0, 60] seconds
         var minDelay =
             subscriptions.minByOrNull { it.subscription!!.autoUpdateDelay }!!.subscription!!.autoUpdateDelay.toLong()
+        if (minDelay < 15L) minDelay = 15L
         val now = System.currentTimeMillis() / 1000L
-        var minInitDelay =
-            subscriptions.minOf { now - it.subscription!!.lastUpdated - (minDelay * 60) }
-        if (minDelay < 15) minDelay = 15
-        if (minInitDelay > 60) minInitDelay = 60
+        val minInitDelay = subscriptions.minOf {
+            val sub = it.subscription!!
+            val dueAt = sub.lastUpdated.toLong() + sub.autoUpdateDelay.toLong() * 60L
+            (dueAt - now).coerceAtLeast(0L)
+        }.coerceAtMost(60L)
 
         // main process
         RemoteWorkManager.getInstance(app).enqueueUniquePeriodicWork(
@@ -71,8 +73,10 @@ object SubscriptionUpdater {
 
             if (subscriptions.isNotEmpty()) for (profile in subscriptions) {
                 val subscription = profile.subscription!!
+                val nowSec = System.currentTimeMillis() / 1000L
+                val intervalSec = subscription.autoUpdateDelay.toLong().coerceAtLeast(15L) * 60L
 
-                if (((System.currentTimeMillis() / 1000).toInt() - subscription.lastUpdated) < subscription.autoUpdateDelay * 60) {
+                if ((nowSec - subscription.lastUpdated.toLong()) < intervalSec) {
                     Logs.d("work: not updating " + profile.displayName())
                     continue
                 }

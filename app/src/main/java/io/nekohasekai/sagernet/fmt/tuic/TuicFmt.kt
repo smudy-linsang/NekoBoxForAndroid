@@ -77,10 +77,19 @@ fun buildSingBoxOutboundTuicBean(bean: TuicBean): SingBoxOptions.Outbound_TUICOp
         uuid = bean.uuid
         password = bean.token
         congestion_control = bean.congestionController
+        // Review 2.2: explicitly set both "quic" and "native" relay modes
         when (bean.udpRelayMode) {
             "quic" -> udp_relay_mode = "quic"
+            "native" -> udp_relay_mode = "native"
         }
         zero_rtt_handshake = bean.reduceRTT
+        // Review 2.5: forward heartbeat-interval & request-timeout (ms -> ns for sing-box Duration)
+        if (bean.heartbeatInterval != null && bean.heartbeatInterval > 0) {
+            heartbeat = bean.heartbeatInterval.toLong() * 1_000_000L
+        }
+        if (bean.requestTimeout != null && bean.requestTimeout > 0) {
+            connect_timeout = bean.requestTimeout.toLong() * 1_000_000L
+        }
         tls = SingBoxOptions.OutboundTLSOptions().apply {
             if (bean.sni.isNotBlank()) {
                 server_name = bean.sni

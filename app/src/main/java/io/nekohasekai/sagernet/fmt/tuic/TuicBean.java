@@ -32,6 +32,8 @@ public class TuicBean extends AbstractBean {
     public String customJSON;
     public Integer protocolVersion;
     public String uuid;
+    public Integer heartbeatInterval; // milliseconds
+    public Integer requestTimeout;    // milliseconds
 
     @Override
     public void initializeDefaultValues() {
@@ -50,11 +52,13 @@ public class TuicBean extends AbstractBean {
         if (customJSON == null) customJSON = "";
         if (protocolVersion == null) protocolVersion = 5;
         if (uuid == null) uuid = "";
+        if (heartbeatInterval == null) heartbeatInterval = 0;
+        if (requestTimeout == null) requestTimeout = 0;
     }
 
     @Override
     public void serialize(ByteBufferOutput output) {
-        output.writeInt(2);
+        output.writeInt(3);
         super.serialize(output);
         output.writeString(token);
         output.writeString(caText);
@@ -70,6 +74,8 @@ public class TuicBean extends AbstractBean {
         output.writeString(customJSON);
         output.writeInt(protocolVersion);
         output.writeString(uuid);
+        output.writeInt(heartbeatInterval);
+        output.writeInt(requestTimeout);
     }
 
     @Override
@@ -95,6 +101,10 @@ public class TuicBean extends AbstractBean {
             uuid = input.readString();
         } else {
             protocolVersion = 4;
+        }
+        if (version >= 3) {
+            heartbeatInterval = input.readInt();
+            requestTimeout = input.readInt();
         }
     }
 

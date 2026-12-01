@@ -57,10 +57,26 @@
     <string name="port_transproxy">Transproxy Port</string>
     <string name="cag_route">Route Settings</string>
     <string name="allow_access">Allow Connections from the LAN</string>
-    <string name="allow_access_sum">Bind inbound servers to 0.0.0.0</string>
+    <string name="allow_access_sum">Bind inbound proxy to 0.0.0.0. LAN clients must authenticate with username "nekoproxy" and the local proxy token. Never disable Local Proxy Authentication while LAN access is enabled.</string>
+    <string name="allow_access_warning_title">LAN Access Enabled</string>
+    <string name="allow_access_warning_with_auth">Inbound proxy is now bound to 0.0.0.0. Configure LAN clients with username "nekoproxy" and your Local Proxy Password (token) via a secure channel.</string>
+    <string name="allow_access_warning_no_auth">WARNING: Local Proxy Authentication is currently OFF. Binding to 0.0.0.0 exposes your proxy port to everyone on the LAN without a password!</string>
+    <string name="disable_auth_lan_warning_title">Disable Local Proxy Authentication?</string>
+    <string name="disable_auth_lan_warning_message">LAN access is currently enabled. Disabling authentication will allow any device on the local network to use your proxy without a password.</string>
+    <string name="copy_token">Copy Token</string>
     <string name="local_proxy_auth_enabled">Local Proxy Authentication</string>
     <string name="local_proxy_auth_enabled_sum">Require a password on the local SOCKS5/HTTP proxy (port 2080). Disabling this lets any app on the device use the proxy — not recommended.</string>
     <string name="local_proxy_auth_token">Local Proxy Password (token)</string>
+    <string name="clash_api_secret">Clash API Secret</string>
+    <string name="clash_api_secret_sum">Bearer token required to access Clash API / YACD at 127.0.0.1:9090</string>
+    <string name="bypass_lan_sum">Exclude private/LAN IP ranges at the Android VPN routing layer (effective in VPN mode only)</string>
+    <string name="bypass_lan_in_core_sum">Route private/LAN IP addresses directly inside sing-box rules (effective in both VPN and Proxy modes)</string>
+    <string name="global_allow_insecure_sum">DANGEROUS: Disable TLS certificate verification for ALL proxy outbounds. Use only for debugging.</string>
+    <string name="global_allow_insecure_confirm_title">Disable TLS Verification Globally?</string>
+    <string name="global_allow_insecure_confirm_message">This disables TLS certificate verification for ALL proxy nodes, exposing your traffic to MITM attacks. Continue only for debugging?</string>
+    <string name="json_valid">Valid JSON</string>
+    <string name="json_invalid">Invalid JSON: %1$s</string>
+    <string name="search_logs">Search logs</string>
     <string name="inbound_settings">Inbound Settings</string>
     <string name="general_settings">App Settings</string>
     <string name="require_http">Enable HTTP inbound</string>
@@ -531,7 +547,7 @@
     <string name="set_panel_url">Set panel URL</string>
     <string name="enable_clash_api">Enable Clash API</string>
     <string name="log_level">Log Level</string>
-    <string name="enable_clash_api_summary">Provide clash api and yacd dashboard at 127.0.0.1:9090</string>
+    <string name="enable_clash_api_summary">Provide Clash API and YACD dashboard at 127.0.0.1:9090 (protected by Clash API Secret Bearer token; allows switching proxies and viewing connections)</string>
     <string name="xtls_flow">Flow (VLESS Sub-protocol)</string>
     <string name="ads">Ads</string>
     <string name="bypass_lan_in_core">Bypass LAN in Core</string>
@@ -564,8 +580,7 @@
     <string name="http_upgrade_path">HTTPUpgrade Path</string>
     <string name="update_current_subscription">Update current Group\'s subscription</string>
     <string name="group_not_subscription">Group type is not subscription</string>
-    <string name="allow_insecure_on_request_sum">Disable certificate checking when updating
-        subscriptions</string>
+    <string name="allow_insecure_on_request_sum">Disable TLS certificate verification for subscription and asset HTTP requests only (does not affect proxy outbounds)</string>
     <string name="global_allow_insecure">Always allow insecure</string>
     <string name="mux_preference">Mulitplex</string>
     <string name="padding">Padding</string>

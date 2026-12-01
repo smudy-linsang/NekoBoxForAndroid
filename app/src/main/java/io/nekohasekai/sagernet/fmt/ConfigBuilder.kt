@@ -160,6 +160,11 @@ fun buildConfig(
             clash_api = ClashAPIOptions().apply {
                 external_controller = "127.0.0.1:9090"
                 external_ui = "../files/yacd"
+                // NKB-03 / Review 1.1: require Bearer token authentication on Clash API
+                val apiSecret = DataStore.ensureClashApiSecret()
+                if (apiSecret.isNotBlank()) {
+                    secret = apiSecret
+                }
             }
         }
 
@@ -237,11 +242,14 @@ fun buildConfig(
                 // only callers that know the token can use this inbound.  Any other
                 // app on the device that blindly connects to 127.0.0.1:2080 will
                 // receive a SOCKS5/HTTP 407 and cannot borrow the tunnel.
-                if (DataStore.localProxyAuthEnabled && !DataStore.localProxyAuthToken.isNullOrBlank()) {
-                    users = listOf(User().apply {
-                        username = DataStore.LOCAL_PROXY_AUTH_USERNAME
-                        password = DataStore.localProxyAuthToken
-                    })
+                if (DataStore.localProxyAuthEnabled) {
+                    val token = DataStore.ensureLocalProxyAuthToken()
+                    if (token.isNotBlank()) {
+                        users = listOf(User().apply {
+                            username = DataStore.LOCAL_PROXY_AUTH_USERNAME
+                            password = token
+                        })
+                    }
                 }
             })
         }

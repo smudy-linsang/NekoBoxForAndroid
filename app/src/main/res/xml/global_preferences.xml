@@ -82,7 +82,7 @@
             app:summary="@string/acquire_wake_lock_summary"
             app:title="@string/acquire_wake_lock" />
         <moe.matsuri.nb4a.ui.LongClickListPreference
-            app:defaultValue="0"
+            app:defaultValue="1"
             app:entries="@array/log_level"
             app:entryValues="@array/int_array_5"
             app:icon="@drawable/ic_baseline_bug_report_24"
@@ -105,9 +105,11 @@
         <SwitchPreference
             app:icon="@drawable/ic_baseline_legend_toggle_24"
             app:key="bypassLan"
+            app:summary="@string/bypass_lan_sum"
             app:title="@string/route_opt_bypass_lan" />
         <SwitchPreference
             app:key="bypassLanInCore"
+            app:summary="@string/bypass_lan_in_core_sum"
             app:title="@string/bypass_lan_in_core" />
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:defaultValue="1"
@@ -216,8 +218,7 @@
         <EditTextPreference
             app:icon="@drawable/ic_action_lock"
             app:key="localProxyAuthToken"
-            app:title="@string/local_proxy_auth_token"
-            app:useSimpleSummaryProvider="true" />
+            app:title="@string/local_proxy_auth_token" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_misc">
@@ -232,6 +233,10 @@
             app:key="enableClashAPI"
             app:summary="@string/enable_clash_api_summary"
             app:title="@string/enable_clash_api" />
+        <EditTextPreference
+            app:icon="@drawable/ic_action_lock"
+            app:key="clashApiSecret"
+            app:title="@string/clash_api_secret" />
         <SwitchPreference
             app:defaultValue="true"
             app:icon="@drawable/ic_baseline_flip_camera_android_24"
@@ -245,6 +250,7 @@
         <SwitchPreference
             app:icon="@drawable/ic_action_lock_open"
             app:key="globalAllowInsecure"
+            app:summary="@string/global_allow_insecure_sum"
             app:title="@string/global_allow_insecure" />
         <SwitchPreference
             app:key="allowInsecureOnRequest"

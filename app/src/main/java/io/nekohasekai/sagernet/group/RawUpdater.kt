@@ -57,8 +57,8 @@ object RawUpdater : GroupUpdater() {
         } else {
 
             val response = Libcore.newHttpClient().apply {
-                if (DataStore.localProxyAuthEnabled && !DataStore.localProxyAuthToken.isNullOrBlank()) {
-                    trySocks5Auth(DataStore.mixedPort, DataStore.LOCAL_PROXY_AUTH_USERNAME, DataStore.localProxyAuthToken)
+                if (DataStore.localProxyAuthEnabled) {
+                    trySocks5Auth(DataStore.mixedPort, DataStore.LOCAL_PROXY_AUTH_USERNAME, DataStore.ensureLocalProxyAuthToken())
                 } else {
                     trySocks5(DataStore.mixedPort)
                 }
@@ -383,6 +383,11 @@ object RawUpdater : GroupUpdater() {
 
                                                 "short-id" -> bean.realityShortId =
                                                     realityOpt.value?.toString()
+
+                                                // Review 2.3: Clash Meta reality-opts may carry its own fingerprint
+                                                "fingerprint" -> realityOpt.value?.toString()
+                                                    ?.takeIf { fp -> fp.isNotBlank() }
+                                                    ?.let { fp -> bean.utlsFingerprint = fp }
                                             }
                                         }
                                     }
@@ -639,8 +644,8 @@ object RawUpdater : GroupUpdater() {
                                     "sni" -> bean.sni = opt.value.toString()
 
                                     "alpn" -> {
-                                        val alpn = (opt.value as? (List<String>))
-                                        bean.alpn = alpn?.joinToString("\n")
+                                        val alpn = (opt.value as? List<*>)
+                                        bean.alpn = alpn?.joinToString("\n") { it.toString() }
                                     }
 
                                     "congestion-controller" -> bean.congestionController =
@@ -648,12 +653,22 @@ object RawUpdater : GroupUpdater() {
 
                                     "udp-relay-mode" -> bean.udpRelayMode = opt.value.toString()
 
+                                    // Review 2.5: Clash Meta TUIC timing fields
+                                    "heartbeat-interval" -> opt.value.toString().toIntOrNull()?.let {
+                                        bean.heartbeatInterval = it
+                                    }
+
+                                    "request-timeout" -> opt.value.toString().toIntOrNull()?.let {
+                                        bean.requestTimeout = it
+                                    }
+
                                 }
                             }
                             if (ip.isNotBlank()) {
+                                val origServer = bean.serverAddress
                                 bean.serverAddress = ip
-                                if (bean.sni.isNullOrBlank() && !bean.serverAddress.isNullOrBlank() && !bean.serverAddress.isIpAddress()) {
-                                    bean.sni = bean.serverAddress
+                                if (bean.sni.isNullOrBlank() && !origServer.isNullOrBlank() && !origServer.isIpAddress()) {
+                                    bean.sni = origServer
                                 }
                             }
                             proxies.add(bean)
