@@ -8,6 +8,20 @@ sing-box / universal proxy toolchain for Android.
 
 一款使用 sing-box 的 Android 通用代理软件.
 
+## 关于此 Fork
+
+本仓库是基于上游 [MatsuriDayo/NekoBoxForAndroid](https://github.com/MatsuriDayo/NekoBoxForAndroid) v1.4.2（基线 commit `4f0c977`）的衍生版本。感谢 MatsuriDayo 和 NekoBox、sing-box 上游社区的原创开发与持续维护。本项目保留上游 GPL-3.0 许可及原有版权信息。
+
+### 本 Fork 的改进
+
+- **v1.4.3**：修复本地 SOCKS5/HTTP mixed inbound（默认端口 2080）默认无鉴权的问题，默认启用随机 token 鉴权；相关上游 issue：[MatsuriDayo/NekoBoxForAndroid#1197](https://github.com/MatsuriDayo/NekoBoxForAndroid/issues/1197)、[MatsuriDayo/NekoBoxForAndroid#1152](https://github.com/MatsuriDayo/NekoBoxForAndroid/issues/1152)、[MatsuriDayo/NekoBoxForAndroid#1155](https://github.com/MatsuriDayo/NekoBoxForAndroid/issues/1155)。
+- **v1.4.4**：完成覆盖安全性、兼容性和可用性的 23 项代码审查修复，包括为 Clash API（端口 9090）增加 secret 鉴权、改进 `allowAccess` 与本地代理鉴权的提示和保护、使用 AndroidKeyStore 与 AES-256-GCM 加密存储敏感数据、对崩溃日志中的敏感信息打码、修复数据库迁移以避免静默丢失数据，以及升级依赖以修复 SnakeYAML CVE-2022-25857 等问题。
+- **v1.4.5**：修复 Gson 从 2.9 升级到 2.11 后触发的序列化器无限递归（`StackOverflowError`），该问题会阻断所有协议节点连接；新增连接失败时自动保存并导出经过脱敏的日志，无需事先启用 trace 日志。
+
+### 待跟进
+
+- **NKB-03 — Clash API 鉴权收尾**：secret 鉴权逻辑已在 v1.4.4 中实现；最终实现细节复核和跟踪项正式收尾仍待完成，因此暂不将 NKB-03 标记为已结案。
+
 ## 下载 / Downloads
 
 [![GitHub All Releases](https://img.shields.io/github/downloads/Matsuridayo/NekoBoxForAndroid/total?label=downloads-total&logo=github&style=flat-square)](https://github.com/Matsuridayo/NekoBoxForAndroid/releases)
