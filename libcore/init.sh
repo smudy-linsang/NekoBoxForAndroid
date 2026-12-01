@@ -12,6 +12,8 @@ if [ ! -f "$GOPATH/bin/gomobile-matsuri" ]; then
     git clone https://github.com/MatsuriDayo/gomobile.git
     pushd gomobile
 	git checkout origin/master2
+    # fix(build): remove deprecated gotypesalias godebug directive for Go 1.27 compat
+    sed -i '/GODEBUG.*gotypesalias/d' go.mod
     pushd cmd
     pushd gomobile
     go install -v
