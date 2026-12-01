@@ -63,8 +63,8 @@ jobs:
       - name: Gradle Build
         env:
           BUILD_PLUGIN: none
-          JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
         run: |
+          export JAVA_HOME=$JAVA_HOME_17_X64
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
           echo "ndk.dir=${ANDROID_NDK}" >> local.properties
           export LOCAL_PROPERTIES="${{ secrets.LOCAL_PROPERTIES }}"
@@ -129,6 +129,7 @@ jobs:
         env:
           JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
         run: |
+          export JAVA_HOME=$JAVA_HOME_17_X64
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
           echo "ndk.dir=${ANDROID_NDK}" >> local.properties
           export LOCAL_PROPERTIES="${{ secrets.LOCAL_PROPERTIES }}"
