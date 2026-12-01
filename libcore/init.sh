@@ -13,7 +13,8 @@ if [ ! -f "$GOPATH/bin/gomobile-matsuri" ]; then
     pushd gomobile
 	git checkout origin/master2
     # fix(build): remove deprecated gotypesalias godebug directive for Go 1.27 compat
-    sed -i '/GODEBUG.*gotypesalias/d' go.mod
+    sed -i '/godebug.*gotypesalias/d' go.mod
+    echo ">> go.mod after patch:"; grep -n "godebug" go.mod || echo "   (no godebug lines remain)"
     pushd cmd
     pushd gomobile
     go install -v
