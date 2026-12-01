@@ -42,7 +42,7 @@ object SendLog {
         }
 
         logFile.appendText("\n")
-        logFile.appendBytes(getNekoLog(0))
+        logFile.appendBytes(redactSecrets(getNekoLog(0)))
 
         context.startActivity(
             Intent.createChooser(
@@ -55,6 +55,22 @@ object SendLog {
                     ), context.getString(R.string.abc_shareactionprovider_share_with)
             )
         )
+    }
+
+    private fun redactSecrets(raw: ByteArray): ByteArray {
+        return try {
+            var text = String(raw, Charsets.UTF_8)
+            val secrets = listOfNotNull(
+                io.nekohasekai.sagernet.database.DataStore.localProxyAuthToken.takeIf { it.isNotBlank() },
+                io.nekohasekai.sagernet.database.DataStore.clashApiSecret.takeIf { it.isNotBlank() },
+            )
+            for (s in secrets) {
+                text = text.replace(s, "[REDACTED]")
+            }
+            text.toByteArray(Charsets.UTF_8)
+        } catch (_: Exception) {
+            raw
+        }
     }
 
     // Get log bytes from neko.log

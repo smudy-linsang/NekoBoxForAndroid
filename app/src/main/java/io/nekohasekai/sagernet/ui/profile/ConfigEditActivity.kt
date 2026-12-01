@@ -82,7 +82,9 @@ class ConfigEditActivity : ThemedActivity() {
                     dirty = true
                     DataStore.dirty = true
                 }
+                updateJsonValidationStatus(it?.toString() ?: "")
             }
+            updateJsonValidationStatus(text?.toString() ?: "")
         }
 
         binding.actionTab.setOnClickListener {
@@ -138,6 +140,20 @@ class ConfigEditActivity : ThemedActivity() {
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root, ListListener)
+    }
+
+    // Review 3.6: live JSON syntax validation feedback in toolbar subtitle
+    private fun updateJsonValidationStatus(txt: String) {
+        if (txt.isBlank()) {
+            supportActionBar?.subtitle = null
+            return
+        }
+        try {
+            JSONObject(txt)
+            supportActionBar?.subtitle = getString(R.string.json_valid)
+        } catch (e: Exception) {
+            supportActionBar?.subtitle = getString(R.string.json_invalid, e.readableMessage)
+        }
     }
 
     fun formatText(): String? {

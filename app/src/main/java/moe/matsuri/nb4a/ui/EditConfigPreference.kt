@@ -48,10 +48,15 @@ class EditConfigPreference : Preference {
         val config =
             (if (useConfigStore) DataStore.configurationStore.getString(configKey) else DataStore.serverConfig)
                 ?: ""
-        return if (config.isBlank()) {
+        if (config.isBlank()) {
             return app.resources.getString(androidx.preference.R.string.not_set)
-        } else {
-            app.resources.getString(R.string.lines, config.split('\n').size)
+        }
+        val lineSummary = app.resources.getString(R.string.lines, config.split('\n').size)
+        return try {
+            org.json.JSONObject(config)
+            lineSummary
+        } catch (e: Exception) {
+            "$lineSummary — ${app.resources.getString(R.string.json_invalid, e.message ?: "syntax error")}"
         }
     }
 

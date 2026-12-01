@@ -101,7 +101,14 @@ object CrashHandler : Thread.UncaughtExceptionHandler {
             report += "Settings: \n"
             for (pair in PublicDatabase.kvPairDao.all()) {
                 report += "\n"
-                report += pair.key + ": " + pair.toString()
+                val keyLower = pair.key.lowercase()
+                val isSensitive = keyLower.contains("token") ||
+                    keyLower.contains("secret") ||
+                    keyLower.contains("password") ||
+                    keyLower.contains("private") ||
+                    pair.key == io.nekohasekai.sagernet.Key.GLOBAL_CUSTOM_CONFIG
+                val valueStr = if (isSensitive) "[REDACTED]" else pair.toString()
+                report += pair.key + ": " + valueStr
             }
         } catch (e: Exception) {
             report += "Export settings failed: " + formatThrowable(e)

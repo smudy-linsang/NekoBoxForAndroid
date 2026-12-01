@@ -44,7 +44,9 @@ fun Project.setupCommon() {
         buildToolsVersion = "35.0.1"
         compileSdk = 35
         defaultConfig {
-            minSdk = 21
+            // Review 2.6: raised from 21 to 23 (Android 6.0) to drop legacy Android 5 matrix
+            // and enable AndroidKeyStore AES-GCM encryption at rest
+            minSdk = 23
             targetSdk = 35
         }
         buildTypes {

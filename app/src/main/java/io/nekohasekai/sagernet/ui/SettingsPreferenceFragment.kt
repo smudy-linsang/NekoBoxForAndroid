@@ -3,6 +3,7 @@ package io.nekohasekai.sagernet.ui
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.text.InputType
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
@@ -63,9 +64,11 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         }
         val mixedPort = findPreference<EditTextPreference>(Key.MIXED_PORT)!!
         val serviceMode = findPreference<Preference>(Key.SERVICE_MODE)!!
-        val allowAccess = findPreference<Preference>(Key.ALLOW_ACCESS)!!
+        val allowAccess = findPreference<SwitchPreference>(Key.ALLOW_ACCESS)!!
         val localProxyAuthEnabled = findPreference<SwitchPreference>(Key.LOCAL_PROXY_AUTH_ENABLED)!!
         val localProxyAuthToken = findPreference<EditTextPreference>(Key.LOCAL_PROXY_AUTH_TOKEN)!!
+        val clashApiSecret = findPreference<EditTextPreference>(Key.CLASH_API_SECRET)!!
+        val globalAllowInsecure = findPreference<SwitchPreference>(Key.GLOBAL_ALLOW_INSECURE)!!
         val appendHttpProxy = findPreference<SwitchPreference>(Key.APPEND_HTTP_PROXY)!!
 
         val showDirectSpeed = findPreference<SwitchPreference>(Key.SHOW_DIRECT_SPEED)!!
@@ -96,15 +99,15 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
             val view = EditText(context).apply {
                 inputType = EditorInfo.TYPE_CLASS_NUMBER
                 var size = DataStore.logBufSize
-                if (size == 0) size = 50
+                if (size == 0) size = 200
                 setText(size.toString())
             }
 
             MaterialAlertDialogBuilder(requireContext()).setTitle("Log buffer size (kb)")
                 .setView(view)
                 .setPositiveButton(android.R.string.ok) { _, _ ->
-                    DataStore.logBufSize = view.text.toString().toInt()
-                    if (DataStore.logBufSize <= 0) DataStore.logBufSize = 50
+                    DataStore.logBufSize = view.text.toString().toIntOrNull() ?: 200
+                    if (DataStore.logBufSize <= 0) DataStore.logBufSize = 200
                     needRestart()
                 }
                 .setNegativeButton(android.R.string.cancel, null)
@@ -163,11 +166,84 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         directDns.onPreferenceChangeListener = reloadListener
         enableDnsRouting.onPreferenceChangeListener = reloadListener
 
-        ipv6Mode.onPreferenceChangeListener = reloadListener
-        allowAccess.onPreferenceChangeListener = reloadListener
+        // Review 3.3 & 1.1: mask sensitive tokens in EditText and summary
+        val passwordBindListener = EditTextPreference.OnBindEditTextListener { editText ->
+            editText.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        val maskedSummaryProvider = Preference.SummaryProvider<EditTextPreference> { pref ->
+            if (pref.text.isNullOrBlank()) {
+                getString(androidx.preference.R.string.not_set)
+            } else {
+                "••••••••"
+            }
+        }
+        localProxyAuthToken.setOnBindEditTextListener(passwordBindListener)
+        localProxyAuthToken.summaryProvider = maskedSummaryProvider
+        clashApiSecret.setOnBindEditTextListener(passwordBindListener)
+        clashApiSecret.summaryProvider = maskedSummaryProvider
 
-        localProxyAuthEnabled.onPreferenceChangeListener = reloadListener
+        ipv6Mode.onPreferenceChangeListener = reloadListener
+
+        // Review 1.2 & 3.1: guide user on LAN access + local proxy auth interaction
+        allowAccess.setOnPreferenceChangeListener { _, newValue ->
+            val enabled = newValue as Boolean
+            if (enabled && context != null) {
+                val builder = MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.allow_access_warning_title)
+                    .setPositiveButton(android.R.string.ok, null)
+                if (DataStore.localProxyAuthEnabled) {
+                    val token = DataStore.ensureLocalProxyAuthToken()
+                    builder.setMessage(R.string.allow_access_warning_with_auth)
+                        .setNeutralButton(R.string.copy_token) { _, _ ->
+                            SagerNet.trySetPrimaryClip(token)
+                        }
+                } else {
+                    builder.setMessage(R.string.allow_access_warning_no_auth)
+                }
+                builder.show()
+            }
+            needReload()
+            true
+        }
+
+        localProxyAuthEnabled.setOnPreferenceChangeListener { _, newValue ->
+            val enabled = newValue as Boolean
+            if (!enabled && DataStore.allowAccess && context != null) {
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.disable_auth_lan_warning_title)
+                    .setMessage(R.string.disable_auth_lan_warning_message)
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        localProxyAuthEnabled.isChecked = false
+                        needReload()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+                return@setOnPreferenceChangeListener false
+            }
+            needReload()
+            true
+        }
         localProxyAuthToken.onPreferenceChangeListener = reloadListener
+        clashApiSecret.onPreferenceChangeListener = reloadListener
+
+        // Review 1.5: confirm before globally disabling TLS verification
+        globalAllowInsecure.setOnPreferenceChangeListener { _, newValue ->
+            val enabled = newValue as Boolean
+            if (enabled && context != null) {
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.global_allow_insecure_confirm_title)
+                    .setMessage(R.string.global_allow_insecure_confirm_message)
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        globalAllowInsecure.isChecked = true
+                        needReload()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+                return@setOnPreferenceChangeListener false
+            }
+            needReload()
+            true
+        }
 
         resolveDestination.onPreferenceChangeListener = reloadListener
         tunImplementation.onPreferenceChangeListener = reloadListener

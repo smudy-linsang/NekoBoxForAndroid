@@ -23,8 +23,8 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
     override fun buildConfig() {
         super.buildConfig()
         lastSelectorGroupId = super.config.selectorGroupId
-        //
-        if (notTmp) Logs.d(config.config)
+        // Review 1.4: only dump full sing-box JSON config in debug builds
+        if (notTmp && BuildConfig.DEBUG) Logs.d(config.config)
         if (notTmp && BuildConfig.DEBUG) Logs.d(JavaUtil.gson.toJson(config.trafficMap))
     }
 

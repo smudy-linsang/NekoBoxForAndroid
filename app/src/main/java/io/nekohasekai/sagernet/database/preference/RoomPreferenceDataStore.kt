@@ -1,16 +1,29 @@
 package io.nekohasekai.sagernet.database.preference
 
 import androidx.preference.PreferenceDataStore
+import io.nekohasekai.sagernet.Key
+import moe.matsuri.nb4a.utils.SecretCrypto
 
 @Suppress("MemberVisibilityCanBePrivate", "unused")
 open class RoomPreferenceDataStore(private val kvPairDao: KeyValuePair.Dao) :
     PreferenceDataStore() {
 
+    companion object {
+        // Review 1.3: keys transparently encrypted at rest via AndroidKeyStore AES-256-GCM
+        val SENSITIVE_KEYS = setOf(
+            Key.LOCAL_PROXY_AUTH_TOKEN,
+            Key.CLASH_API_SECRET,
+        )
+    }
+
     fun getBoolean(key: String) = kvPairDao[key]?.boolean
     fun getFloat(key: String) = kvPairDao[key]?.float
     fun getInt(key: String) = kvPairDao[key]?.long?.toInt()
     fun getLong(key: String) = kvPairDao[key]?.long
-    fun getString(key: String) = kvPairDao[key]?.string
+    fun getString(key: String): String? {
+        val raw = kvPairDao[key]?.string ?: return null
+        return if (key in SENSITIVE_KEYS) SecretCrypto.decrypt(raw) else raw
+    }
     fun getStringSet(key: String) = kvPairDao[key]?.stringSet
     fun reset() = kvPairDao.reset()
 
@@ -53,7 +66,8 @@ open class RoomPreferenceDataStore(private val kvPairDao: KeyValuePair.Dao) :
     }
 
     override fun putString(key: String, value: String?) = if (value == null) remove(key) else {
-        kvPairDao.put(KeyValuePair(key).put(value))
+        val stored = if (key in SENSITIVE_KEYS) SecretCrypto.encrypt(value) else value
+        kvPairDao.put(KeyValuePair(key).put(stored))
         fireChangeListener(key)
     }
 

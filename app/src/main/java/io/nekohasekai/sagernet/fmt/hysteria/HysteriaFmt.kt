@@ -331,14 +331,11 @@ fun buildSingBoxOutboundHysteriaBean(bean: HysteriaBean): SingBoxOptions.SingBox
                     password = bean.obfuscation
                 }
             }
-//            disable_mtu_discovery = bean.disableMtuDiscovery
             password = bean.authPayload
-//            if (bean.streamReceiveWindow > 0) {
-//                recv_window_conn = bean.streamReceiveWindow.toLong()
-//            }
-//            if (bean.connectionReceiveWindow > 0) {
-//                recv_window_conn = bean.connectionReceiveWindow.toLong()
-//            }
+            // Review 2.1: sing-box Hysteria2OutboundOptions manages QUIC receive windows
+            // internally and does not expose recv_window / recv_window_conn fields
+            // (unlike Hysteria1 above, which sets recv_window_conn = streamReceiveWindow
+            // and recv_window = connectionReceiveWindow).
             tls = SingBoxOptions.OutboundTLSOptions().apply {
                 if (bean.sni.isNotBlank()) {
                     server_name = bean.sni

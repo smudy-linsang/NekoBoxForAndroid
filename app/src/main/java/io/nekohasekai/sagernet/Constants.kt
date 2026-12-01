@@ -153,6 +153,7 @@ object Key {
 
     const val APP_TLS_VERSION = "appTLSVersion"
     const val ENABLE_CLASH_API = "enableClashAPI"
+    const val CLASH_API_SECRET = "clashApiSecret"
 }
 
 object TunImplementation {
