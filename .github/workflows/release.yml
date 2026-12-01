@@ -63,6 +63,7 @@ jobs:
       - name: Gradle Build
         env:
           BUILD_PLUGIN: none
+          JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
         run: |
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
           echo "ndk.dir=${ANDROID_NDK}" >> local.properties
@@ -125,6 +126,8 @@ jobs:
         run: |
           git submodule update --init 'app/*'
       - name: Gradle Build
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
         run: |
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
           echo "ndk.dir=${ANDROID_NDK}" >> local.properties
