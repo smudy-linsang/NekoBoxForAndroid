@@ -68,7 +68,11 @@
     <string name="local_proxy_auth_enabled_sum">Require a password on the local SOCKS5/HTTP proxy (port 2080). Disabling this lets any app on the device use the proxy — not recommended.</string>
     <string name="local_proxy_auth_token">Local Proxy Password (token)</string>
     <string name="clash_api_secret">Clash API Secret</string>
-    <string name="clash_api_secret_sum">Bearer token required to access Clash API / YACD at 127.0.0.1:9090</string>
+    <string name="clash_api_secret_sum">Bearer token required to access Clash API / YACD at 127.0.0.1:9090. Enter this same secret in YACD connection settings.</string>
+    <string name="copy_clash_api_secret">Copy Clash API Secret</string>
+    <string name="copy_clash_api_secret_sum">Copy the current secret to paste into YACD connection settings. Treat it as a password.</string>
+    <string name="clash_api_secret_copied">Clash API Secret copied</string>
+    <string name="clash_api_secret_copy_failed">Failed to copy Clash API Secret</string>
     <string name="bypass_lan_sum">Exclude private/LAN IP ranges at the Android VPN routing layer (effective in VPN mode only)</string>
     <string name="bypass_lan_in_core_sum">Route private/LAN IP addresses directly inside sing-box rules (effective in both VPN and Proxy modes)</string>
     <string name="global_allow_insecure_sum">DANGEROUS: Disable TLS certificate verification for ALL proxy outbounds. Use only for debugging.</string>
@@ -550,7 +554,7 @@
     <string name="set_panel_url">Set panel URL</string>
     <string name="enable_clash_api">Enable Clash API</string>
     <string name="log_level">Log Level</string>
-    <string name="enable_clash_api_summary">Provide Clash API and YACD dashboard at 127.0.0.1:9090 (protected by Clash API Secret Bearer token; allows switching proxies and viewing connections)</string>
+    <string name="enable_clash_api_summary">Provide Clash API and YACD dashboard at 127.0.0.1:9090 (protected by a Bearer token; enter the same secret in YACD connection settings)</string>
     <string name="xtls_flow">Flow (VLESS Sub-protocol)</string>
     <string name="ads">Ads</string>
     <string name="bypass_lan_in_core">Bypass LAN in Core</string>

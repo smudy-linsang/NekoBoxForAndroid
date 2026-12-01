@@ -46,10 +46,10 @@
 ### 1.1 Clash API 端口无认证
 
 **优先级**：High  
-**状态**：后续工单编号 NKB-03，待排期  
+**状态**：已在 v1.4.4 修复，并于 v1.4.6 完成复核与收尾（NKB-03 closed）
 **估计工作量**：S（<1天）
 
-**问题描述**
+**原始问题（基线 v1.4.2 / commit `4f0c977`）**
 
 `ConfigBuilder.kt` 在启用 Clash API 时固定写入：
 
@@ -73,7 +73,12 @@ sing-box 的 Clash API 支持 `secret` 字段用于 Bearer token 认证；该字
 
 **受影响文件**：`app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt`
 
-**修复建议**：在 `ClashAPIOptions` 中加入 `secret = DataStore.clashApiSecret`，并在 `DataStore.initGlobal()` 中与 `localProxyAuthToken` 相同的方式生成随机值。
+**修复与 v1.4.6 复核**
+
+- `DataStore.ensureClashApiSecret()` 在冷启动时生成并持久化随机 UUID token；`RoomPreferenceDataStore` 对该敏感项使用 AndroidKeyStore AES-256-GCM 加密，`initGlobal()` 同时迁移旧明文值。
+- 生成逻辑已同步化。标准配置在启用 Clash API 时会生成非空 secret；原始完整配置与用户自定义 JSON 中已有的 `experimental.clash_api` 也会被强制加上 App 管理的 secret，避免自定义值覆盖为空。
+- 设置页以密码形式显示 secret，并提供复制入口；提示说明端口受 Bearer token 保护。内置 YACD 的 API 客户端会发送 `Authorization: Bearer ...`，但需在其连接设置中填入相同 secret；App 提供复制入口，不会把 secret 自动注入 WebView。
+- 配置导出会移除设备本地 `experimental.clash_api`，避免把 API 凭据带入分享文件；连接测试路径不会由 App 新增 Clash API。自定义配置可以保留其他 API 选项，但不能清空应用管理的 secret。
 
 ---
 
@@ -460,7 +465,9 @@ override fun wifiState(): String {
 **优先级**：Medium  
 **估计工作量**：XS
 
-**问题描述**
+**状态**：已在 v1.4.4 添加鉴权提示，并于 v1.4.6 补齐本地化提示、secret 说明和复制入口。
+
+**原始问题（基线 v1.4.2 / commit `4f0c977`）**
 
 ```xml
 <!-- global_preferences.xml -->
@@ -595,7 +602,7 @@ if (DataStore.localProxyAuthEnabled && !DataStore.localProxyAuthToken.isNullOrBl
 |------|------|-----------|---------------|
 | N-01 | snakeyaml 1.30 / CVE-2022-25857 | 确认该 CVE 的 YAML 触发路径是否可通过本 App 的订阅解析入口（`Yaml().loadAs(text, Map::class.java)`）实际触发；1.31 是否为修复版本 | **已核实（属实）**：<1.31 均受影响，建议升级到 1.31+ |
 | N-02 | sing-box 核心版本 | `Libcore.versionBox()` 返回实际核心版本，需与 upstream sing-box changelog 对比，确认是否包含已知安全修复（NKB-03R 升级方案文档存在但未落地） | **已核实**：当前锁定在 MatsuriDayo fork `1.12.19-neko-1`，上游稳定版已到 v1.14.6，落后 336 个上游提交；仓库内已有现成升级方案文档 `docs/pm/reports/NKB-03R-report-d-team.md`（预估 15.5 人日，含 DNS server 配置格式硬断点） |
-| N-03 | Clash API secret 字段 | 确认当前捆绑的 sing-box 版本中 `ClashAPIOptions.secret` 是否已暴露为可配置字段 | **已核实**：sing-box 原生支持该字段用于鉴权，修复路径确定，与 NKB-02 结构相同 |
+| N-03 | Clash API secret 字段 | 确认当前捆绑的 sing-box 版本中 `ClashAPIOptions.secret` 是否已暴露为可配置字段 | **已完成**：sing-box 原生支持该字段；v1.4.4 已实现，v1.4.6 复核后将 secret 强制应用于最终配置、补齐 YACD 手动配置指引和复制入口，NKB-03 收尾 |
 | N-04 | kryo 5.2.1 反序列化风险 | 查阅 kryo 5.2.1 → 5.6.x 的 changelog，确认是否存在通过恶意节点数据文件触发的 gadget chain 漏洞 | **已核实（误报，建议关闭 Invalid/Closed）**：仓库未使用 Kryo 的反射反序列化机制，仅用其 `ByteBufferInput`/`ByteBufferOutput` 做二进制编解码工具，所有反序列化目标类均为硬编码静态实例化，字节流不含类名元数据，不存在 Gadget Chain 风险 |
 | N-05 | VLESS Reality fingerprint 字段 | 核实 Clash Meta 当前规范中 `reality-opts` 下是否存在 `fingerprint` 子字段，以确认 2.3 中的解析缺失是否确实导致功能退化 | **已核实**：Clash Meta/mihomo 规范确有独立的 `fingerprint` 字段，当前解析缺失 |
 | N-06 | WireGuard privateKey 存储 | sing-box WireGuard 出站在写入内核之前是否有额外的权限隔离，或私钥是否以明文传入 go 层 | **已核实**：全链路（Room DB → Kryo 序列化 → JSON → JNI → Go 层）均为明文字符串，但与报告 1.3 节"敏感数据静态存储无加密"问题重合，不作为独立新风险 |
@@ -604,7 +611,7 @@ if (DataStore.localProxyAuthEnabled && !DataStore.localProxyAuthToken.isNullOrBl
 
 - **N-01 snakeyaml CVE-2022-25857**：**已核实属实**，SnakeYAML < 1.31 均受影响。若用户导入包含精心构造递归锚点的恶意 YAML 订阅文件，可触发 `StackOverflowError` 导致 DoS。建议升级到 1.31+（推荐 1.33+）。
 - **N-02 sing-box 核心版本**：**已核实**，当前核心锁定在 MatsuriDayo fork `1.12.19-neko-1`，上游稳定版已演进至 v1.14.6，落后 336 个上游提交。仓库内已有现成升级方案调研报告 `docs/pm/reports/NKB-03R-report-d-team.md`（预估工作量 15.5 人日，包含 DNS server 配置结构性变更硬断点与适配方案）。
-- **N-03 Clash API secret 字段**：**已核实**，sing-box 原生支持通过 `ClashAPIOptions.secret` 设置鉴权密钥，修复路径明确，工程结构与已实施的 NKB-02（本地代理端口随机认证）相同，已由工单 NKB-03 追踪待排期。
+- **N-03 Clash API secret 字段**：**复核通过并完成收尾**。`ClashAPIOptions.secret` 在 sing-box 中有效；v1.4.6 验证 `DataStore` 生成、加密存储和冷启动保护、标准与原始完整配置路径、自定义配置合并后的强制 secret，以及配置导出时剔除设备本地 API 凭据。内置 YACD 支持 Bearer 鉴权，用户需在其连接配置中填入 App secret；设置页现可复制并说明此步骤。
 - **N-04 Kryo 反序列化风险**：**已核实为误报，建议关闭（Invalid/Closed）**——仓库完全未使用 Kryo 的反射对象图反序列化核心引擎（全库无任何 `com.esotericsoftware.kryo.Kryo` 实例化），仅借用了其 `ByteBufferInput` / `ByteBufferOutput` 作为高效的二进制流读写工具。所有反序列化目标类均为编译期硬编码静态实例化，二进制流中完全不含类名或反射元数据，攻击者无法控制反序列化目标类，根本不存在 Gadget Chain 风险。
 - **N-05 Reality fingerprint 字段**：**已核实**，Clash Meta / mihomo 规范中 `reality-opts` 下确有独立的 `fingerprint` 字段，当前解析逻辑缺失该字段覆盖。
 - **N-06 WireGuard 私钥明文传递**：**已核实**，全链路（Room DB → Kryo 序列化 → JSON → JNI → Go 层）均为明文字符串传递；但该问题与报告 1.3 节"敏感数据静态存储无加密"在风险成因与本质上重合，不作为独立的新增风险点。

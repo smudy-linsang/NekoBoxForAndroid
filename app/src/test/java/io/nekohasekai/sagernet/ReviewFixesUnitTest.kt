@@ -2,6 +2,8 @@ package io.nekohasekai.sagernet
 
 import com.esotericsoftware.kryo.io.ByteBufferInput
 import com.esotericsoftware.kryo.io.ByteBufferOutput
+import com.google.gson.JsonParser
+import io.nekohasekai.sagernet.fmt.enforceClashApiSecret
 import io.nekohasekai.sagernet.fmt.tuic.TuicBean
 import io.nekohasekai.sagernet.fmt.tuic.buildSingBoxOutboundTuicBean
 import moe.matsuri.nb4a.SingBoxOptions
@@ -14,6 +16,56 @@ import org.yaml.snakeyaml.LoaderOptions
 import org.yaml.snakeyaml.Yaml
 
 class ReviewFixesUnitTest {
+
+    @Test
+    fun clashApiSecret_customConfigCannotRemoveRequiredSecret() {
+        val config = enforceClashApiSecret(
+            """{"experimental":{"clash_api":{"external_controller":"0.0.0.0:9090","secret":""}}}""",
+            enableClashAPI = false
+        ) { "required-secret" }
+
+        val clashApi = JsonParser.parseString(config).asJsonObject
+            .getAsJsonObject("experimental")
+            .getAsJsonObject("clash_api")
+        assertEquals("required-secret", clashApi.get("secret").asString)
+        assertEquals("0.0.0.0:9090", clashApi.get("external_controller").asString)
+    }
+
+    @Test
+    fun clashApiSecret_enabledApiGetsDefaultAuthInFullConfig() {
+        var ensureCalled = false
+        val config = enforceClashApiSecret("""{"log":{"level":"warn"}}""", true) {
+            ensureCalled = true
+            "required-secret"
+        }
+
+        val clashApi = JsonParser.parseString(config).asJsonObject
+            .getAsJsonObject("experimental")
+            .getAsJsonObject("clash_api")
+        assertTrue(ensureCalled)
+        assertEquals("required-secret", clashApi.get("secret").asString)
+        assertEquals("127.0.0.1:9090", clashApi.get("external_controller").asString)
+    }
+
+    @Test
+    fun clashApiSecret_forExportRemovesDeviceLocalApiAndDoesNotGenerateSecret() {
+        var ensureCalled = false
+        val config = enforceClashApiSecret(
+            """{"experimental":{"clash_api":{"external_controller":"127.0.0.1:9090","secret":"local-secret"},"other_option":true}}""",
+            enableClashAPI = true,
+            forExport = true
+        ) {
+            ensureCalled = true
+            "unexpected-secret"
+        }
+
+        val experimental = JsonParser.parseString(config).asJsonObject
+            .getAsJsonObject("experimental")
+        assertFalse(ensureCalled)
+        assertFalse(experimental.has("clash_api"))
+        assertTrue(experimental.get("other_option").asBoolean)
+        assertFalse(config.contains("local-secret"))
+    }
 
     @Test
     fun logExportRedaction_masksKnownAndLabeledCredentials() {
