@@ -1,6 +1,8 @@
 package io.nekohasekai.sagernet.fmt
 
 import android.widget.Toast
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import io.nekohasekai.sagernet.*
 import io.nekohasekai.sagernet.bg.VpnService
 import io.nekohasekai.sagernet.database.DataStore
@@ -48,6 +50,45 @@ const val TAG_BLOCK = "block"
 
 const val LOCALHOST = "127.0.0.1"
 
+internal fun enforceClashApiSecret(
+    config: String,
+    enableClashAPI: Boolean,
+    forExport: Boolean = false,
+    ensureSecret: () -> String
+): String {
+    val root = JsonParser.parseString(config).asJsonObject
+    val experimental = root.get("experimental")
+        ?.takeIf { it.isJsonObject }
+        ?.asJsonObject
+    if (forExport) {
+        if (experimental?.has("clash_api") != true) return config
+        experimental.remove("clash_api")
+        if (experimental.size() == 0) root.remove("experimental")
+        return gson.toJson(root)
+    }
+
+    val clashApi = experimental?.get("clash_api")
+        ?.takeIf { it.isJsonObject }
+        ?.asJsonObject
+
+    if (!enableClashAPI && clashApi == null) return config
+
+    val safeExperimental = experimental ?: JsonObject()
+    val safeClashApi = clashApi ?: JsonObject()
+    if (enableClashAPI) {
+        if (!safeClashApi.has("external_controller")) {
+            safeClashApi.addProperty("external_controller", "127.0.0.1:9090")
+        }
+        if (!safeClashApi.has("external_ui")) {
+            safeClashApi.addProperty("external_ui", "../files/yacd")
+        }
+    }
+    safeClashApi.addProperty("secret", ensureSecret())
+    safeExperimental.add("clash_api", safeClashApi)
+    root.add("experimental", safeExperimental)
+    return gson.toJson(root)
+}
+
 class ConfigBuildResult(
     var config: String,
     var externalIndex: List<IndexEntity>,
@@ -66,8 +107,15 @@ fun buildConfig(
     if (proxy.type == TYPE_CONFIG) {
         val bean = proxy.requireBean() as ConfigBean
         if (bean.type == 0) {
-            return ConfigBuildResult(
+            val config = enforceClashApiSecret(
                 bean.config,
+                DataStore.enableClashAPI && !forTest,
+                forExport
+            ) {
+                DataStore.ensureClashApiSecret()
+            }
+            return ConfigBuildResult(
+                config,
                 listOf(),
                 proxy.id, //
                 mapOf(TAG_PROXY to listOf(proxy)), //
@@ -144,6 +192,11 @@ fun buildConfig(
     val needSniffOverride = DataStore.trafficSniffing == 2
     val externalIndexMap = ArrayList<IndexEntity>()
     val ipv6Mode = if (forTest) IPv6Mode.ENABLE else DataStore.ipv6Mode
+    val clashApiSecret = if (!forTest && !forExport && DataStore.enableClashAPI) {
+        DataStore.ensureClashApiSecret()
+    } else {
+        null
+    }
 
     fun genDomainStrategy(noAsIs: Boolean): String {
         return when {
@@ -156,15 +209,12 @@ fun buildConfig(
     }
 
     return MyOptions().apply {
-        if (!forTest && DataStore.enableClashAPI) experimental = ExperimentalOptions().apply {
+        if (clashApiSecret != null) experimental = ExperimentalOptions().apply {
             clash_api = ClashAPIOptions().apply {
                 external_controller = "127.0.0.1:9090"
                 external_ui = "../files/yacd"
                 // NKB-03 / Review 1.1: require Bearer token authentication on Clash API
-                val apiSecret = DataStore.ensureClashApiSecret()
-                if (apiSecret.isNotBlank()) {
-                    secret = apiSecret
-                }
+                secret = clashApiSecret
             }
         }
 
@@ -761,8 +811,15 @@ fun buildConfig(
     }.let {
         val configMap = it.asMap()
         Util.mergeJSON(configMap, proxy.requireBean().customConfigJson)
-        ConfigBuildResult(
+        val config = enforceClashApiSecret(
             gson.toJson(configMap),
+            clashApiSecret != null || (!forTest && !forExport && DataStore.enableClashAPI),
+            forExport
+        ) {
+            DataStore.ensureClashApiSecret()
+        }
+        ConfigBuildResult(
+            config,
             externalIndexMap,
             proxy.id,
             trafficMap,

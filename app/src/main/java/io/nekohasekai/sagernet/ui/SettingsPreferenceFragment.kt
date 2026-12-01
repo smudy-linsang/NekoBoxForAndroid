@@ -7,6 +7,7 @@ import android.text.InputType
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.preference.*
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -68,6 +69,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         val localProxyAuthEnabled = findPreference<SwitchPreference>(Key.LOCAL_PROXY_AUTH_ENABLED)!!
         val localProxyAuthToken = findPreference<EditTextPreference>(Key.LOCAL_PROXY_AUTH_TOKEN)!!
         val clashApiSecret = findPreference<EditTextPreference>(Key.CLASH_API_SECRET)!!
+        val copyClashApiSecret = findPreference<Preference>("copyClashApiSecret")!!
         val globalAllowInsecure = findPreference<SwitchPreference>(Key.GLOBAL_ALLOW_INSECURE)!!
         val appendHttpProxy = findPreference<SwitchPreference>(Key.APPEND_HTTP_PROXY)!!
 
@@ -181,6 +183,15 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         localProxyAuthToken.summaryProvider = maskedSummaryProvider
         clashApiSecret.setOnBindEditTextListener(passwordBindListener)
         clashApiSecret.summaryProvider = maskedSummaryProvider
+        copyClashApiSecret.setOnPreferenceClickListener {
+            val copied = SagerNet.trySetPrimaryClip(DataStore.ensureClashApiSecret())
+            Toast.makeText(
+                requireContext(),
+                if (copied) R.string.clash_api_secret_copied else R.string.clash_api_secret_copy_failed,
+                Toast.LENGTH_SHORT
+            ).show()
+            true
+        }
 
         ipv6Mode.onPreferenceChangeListener = reloadListener
 

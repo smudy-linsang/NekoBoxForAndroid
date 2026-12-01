@@ -17,10 +17,11 @@ sing-box / universal proxy toolchain for Android.
 - **v1.4.3**：修复本地 SOCKS5/HTTP mixed inbound（默认端口 2080）默认无鉴权的问题，默认启用随机 token 鉴权；相关上游 issue：[MatsuriDayo/NekoBoxForAndroid#1197](https://github.com/MatsuriDayo/NekoBoxForAndroid/issues/1197)、[MatsuriDayo/NekoBoxForAndroid#1152](https://github.com/MatsuriDayo/NekoBoxForAndroid/issues/1152)、[MatsuriDayo/NekoBoxForAndroid#1155](https://github.com/MatsuriDayo/NekoBoxForAndroid/issues/1155)。
 - **v1.4.4**：完成覆盖安全性、兼容性和可用性的 23 项代码审查修复，包括为 Clash API（端口 9090）增加 secret 鉴权、改进 `allowAccess` 与本地代理鉴权的提示和保护、使用 AndroidKeyStore 与 AES-256-GCM 加密存储敏感数据、对崩溃日志中的敏感信息打码、修复数据库迁移以避免静默丢失数据，以及升级依赖以修复 SnakeYAML CVE-2022-25857 等问题。
 - **v1.4.5**：修复 Gson 从 2.9 升级到 2.11 后触发的序列化器无限递归（`StackOverflowError`），该问题会阻断所有协议节点连接；新增连接失败时自动保存并导出经过脱敏的日志，无需事先启用 trace 日志。
+- **v1.4.6**：完成 NKB-03 Clash API 鉴权复核，确保自定义配置不能清空 secret，并避免在配置导出中泄露设备本地 API secret；补充 YACD 密钥配置提示与复制入口。
 
-### 待跟进
+### NKB-03 收尾状态
 
-- **NKB-03 — Clash API 鉴权收尾**：secret 鉴权逻辑已在 v1.4.4 中实现；最终实现细节复核和跟踪项正式收尾仍待完成，因此暂不将 NKB-03 标记为已结案。
+- **NKB-03 — Clash API 鉴权**：已在 v1.4.6 完成复核与收尾。应用始终为 Clash API 配置 Bearer secret，包括自定义配置；内置 YACD 需在连接设置中填写同一密钥，可从设置页复制。
 
 ## 下载 / Downloads
 

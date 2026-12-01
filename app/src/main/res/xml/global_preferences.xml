@@ -235,8 +235,13 @@
             app:title="@string/enable_clash_api" />
         <EditTextPreference
             app:icon="@drawable/ic_action_lock"
+            app:dialogMessage="@string/clash_api_secret_sum"
             app:key="clashApiSecret"
             app:title="@string/clash_api_secret" />
+        <Preference
+            app:key="copyClashApiSecret"
+            app:title="@string/copy_clash_api_secret"
+            app:summary="@string/copy_clash_api_secret_sum" />
         <SwitchPreference
             app:defaultValue="true"
             app:icon="@drawable/ic_baseline_flip_camera_android_24"

@@ -145,6 +145,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
         return generated
     }
 
+    @Synchronized
     fun ensureClashApiSecret(): String {
         val current = clashApiSecret
         if (!current.isNullOrBlank()) return current
