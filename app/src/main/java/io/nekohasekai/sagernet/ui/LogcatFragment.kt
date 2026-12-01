@@ -141,6 +141,29 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
                 }
             }
 
+            R.id.action_export_last_failure -> {
+                val context = requireContext()
+                runOnDefaultDispatcher {
+                    try {
+                        if (!SendLog.sendLastConnectionFailure(context)) {
+                            onMainDispatcher {
+                                snackbar(R.string.no_connection_failure_log).show()
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Logs.w(e)
+                        onMainDispatcher {
+                            snackbar(
+                                getString(
+                                    R.string.connection_failure_export_error,
+                                    e.readableMessage
+                                )
+                            ).show()
+                        }
+                    }
+                }
+            }
+
             R.id.action_refresh -> {
                 reloadSession()
             }

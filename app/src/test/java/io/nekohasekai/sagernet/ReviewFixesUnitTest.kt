@@ -4,6 +4,8 @@ import com.esotericsoftware.kryo.io.ByteBufferInput
 import com.esotericsoftware.kryo.io.ByteBufferOutput
 import io.nekohasekai.sagernet.fmt.tuic.TuicBean
 import io.nekohasekai.sagernet.fmt.tuic.buildSingBoxOutboundTuicBean
+import moe.matsuri.nb4a.SingBoxOptions
+import moe.matsuri.nb4a.utils.redactSensitiveText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,6 +14,61 @@ import org.yaml.snakeyaml.LoaderOptions
 import org.yaml.snakeyaml.Yaml
 
 class ReviewFixesUnitTest {
+
+    @Test
+    fun logExportRedaction_masksKnownAndLabeledCredentials() {
+        val report = redactSensitiveText(
+            """auth=local-token "password":"phrase with spaces" Authorization: Bearer api-token vless://node-uuid@host""",
+            listOf("local-token")
+        )
+
+        assertFalse(report.contains("local-token"))
+        assertFalse(report.contains("phrase with spaces"))
+        assertFalse(report.contains("api-token"))
+        assertFalse(report.contains("node-uuid"))
+        assertTrue(report.contains("[REDACTED]"))
+    }
+
+    @Test
+    fun singBoxOptionAdapter_serializesNestedOptionsAndNewFields() {
+        val options = SingBoxOptions.MyOptions().apply {
+            log = SingBoxOptions.LogOptions().apply {
+                level = "warn"
+            }
+            experimental = SingBoxOptions.ExperimentalOptions().apply {
+                clash_api = SingBoxOptions.ClashAPIOptions().apply {
+                    external_controller = "127.0.0.1:9090"
+                    secret = "clash-api-secret"
+                }
+            }
+            outbounds = mutableListOf(
+                SingBoxOptions.Outbound_TUICOptions().apply {
+                    type = "tuic"
+                    heartbeat = 10_000_000_000L
+                    connect_timeout = 5_000_000_000L
+                },
+                SingBoxOptions.Outbound_VLESSOptions().apply {
+                    type = "vless"
+                    server = "vless.example.com"
+                    server_port = 443
+                }
+            )
+            _hack_config_map["custom_flag"] = true
+        }
+
+        val json = options.asMap()
+        val experimental = json["experimental"] as Map<*, *>
+        val clashApi = experimental["clash_api"] as Map<*, *>
+        val outbounds = json["outbounds"] as List<*>
+        val tuic = outbounds[0] as Map<*, *>
+        val vless = outbounds[1] as Map<*, *>
+
+        assertEquals("clash-api-secret", clashApi["secret"])
+        assertEquals(10_000_000_000L, tuic["heartbeat"])
+        assertEquals(5_000_000_000L, tuic["connect_timeout"])
+        assertEquals("vless.example.com", vless["server"])
+        assertEquals(true, json["custom_flag"])
+    }
 
     @Test
     fun tuicBean_v3SerializationRoundTrip_andV2BackwardsCompat() {
