@@ -23,6 +23,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import libcore.Libcore
 import moe.matsuri.nb4a.Protocols
+import moe.matsuri.nb4a.utils.SendLog
 import moe.matsuri.nb4a.utils.Util
 import java.net.UnknownHostException
 
@@ -366,6 +367,7 @@ class BaseService {
                     DataStore.currentProfile = profile.id
 
                     proxy.processes = GuardedProcessPool {
+                        SendLog.recordConnectionFailure(this@Interface as Context, it)
                         Logs.w(it)
                         stopRunner(false, it.readableMessage)
                     }
@@ -375,14 +377,17 @@ class BaseService {
 
                     lateInit()
                 } catch (_: CancellationException) { // if the job was cancelled, it is canceller's responsibility to call stopRunner
-                } catch (_: UnknownHostException) {
+                } catch (e: UnknownHostException) {
+                    SendLog.recordConnectionFailure(this@Interface as Context, e)
                     stopRunner(false, getString(R.string.invalid_server))
                 } catch (e: PluginManager.PluginNotFoundException) {
+                    SendLog.recordConnectionFailure(this@Interface as Context, e)
                     Toast.makeText(this@Interface, e.readableMessage, Toast.LENGTH_SHORT).show()
                     Logs.w(e)
                     data.binder.missingPlugin(e.plugin)
                     stopRunner(false, null)
                 } catch (exc: Throwable) {
+                    SendLog.recordConnectionFailure(this@Interface as Context, exc)
                     if (exc.javaClass.name.endsWith("proxyerror")) {
                         // error from golang
                         Logs.w(exc.readableMessage)

@@ -18,6 +18,9 @@
         android:title="@string/logcat"
         app:showAsAction="ifRoom" />
     <item
+        android:id="@+id/action_export_last_failure"
+        android:title="@string/export_last_connection_failure" />
+    <item
         android:id="@+id/action_clear_logcat"
         android:icon="@drawable/baseline_delete_sweep_24"
         android:title="@string/clear_logcat"
